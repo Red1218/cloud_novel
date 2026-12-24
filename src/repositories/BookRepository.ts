@@ -1,4 +1,6 @@
 import { getDB } from '@/services/db';
+import { forgetReading } from '@/services/readingBackup';
+import type { SavedReading } from '@/features/library/utils/readingSnapshot';
 import type { Book, BookIntent, BookSeries, StoredBook } from '@/types/book';
 
 /**
@@ -72,11 +74,16 @@ export const BookRepository = {
   },
 
   /**
-   * Persists a new StoredBook to the database.
+   * Persists a new StoredBook, with any bookmarks restored from the backup.
    */
-  async save(book: StoredBook): Promise<void> {
+  async save(book: StoredBook, bookmarks: SavedReading['bookmarks'] = []): Promise<void> {
     const db = await getDB();
-    await db.put('books', book);
+    const tx = db.transaction(['books', 'bookmarks'], 'readwrite');
+    await Promise.all([
+      tx.objectStore('books').put(book),
+      ...bookmarks.map((b) => tx.objectStore('bookmarks').put({ ...b, id: crypto.randomUUID(), bookId: book.id })),
+      tx.done,
+    ]);
   },
 
   /**
@@ -158,12 +165,14 @@ export const BookRepository = {
   async remove(id: string): Promise<void> {
     const db = await getDB();
     const tx = db.transaction(['books', 'bookmarks'], 'readwrite');
+    const hash = (await tx.objectStore('books').get(id))?.hash;
     const bookmarks = await tx.objectStore('bookmarks').index('by-bookId').getAllKeys(id);
     await Promise.all([
       tx.objectStore('books').delete(id),
       ...bookmarks.map((key) => tx.objectStore('bookmarks').delete(key)),
       tx.done,
     ]);
+    if (hash) await forgetReading(hash);
   },
 
   /**

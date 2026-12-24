@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Book, StoredBook } from '@/types/book';
 import { BookRepository, type CollectionsUpdate } from '@/repositories/BookRepository';
 import { extractPdfData } from '@/services/pdfService';
+import { savedReading } from '@/services/readingBackup';
 import { computeSHA256 } from '@/utils/hash';
 import { selectPdfFiles } from '@/utils/filePicker';
 import { useToast } from '@/hooks/useToast';
@@ -19,12 +20,13 @@ function failureReason(err: unknown): string {
 }
 
 type ImportResult =
-  | { status: 'added'; title: string; id: string }
+  | { status: 'added'; title: string; id: string; restored: boolean }
   | { status: 'duplicate'; title: string };
 
 /**
  * Imports one PDF into the library. Throws when the file is not a PDF or
  * cannot be read; resolves 'duplicate' when the same file is already stored.
+ * A PDF that was in the library before gets its page, bookmarks and shelf back.
  */
 async function importFile(file: File): Promise<ImportResult> {
   if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
@@ -40,6 +42,7 @@ async function importFile(file: File): Promise<ImportResult> {
   }
 
   const metadata = await extractPdfData(arrayBuffer, file.name);
+  const saved = await savedReading(hash);
   const newBook: StoredBook = {
     id: crypto.randomUUID(),
     hash, // SHA-256 hash for duplicate check
@@ -52,9 +55,10 @@ async function importFile(file: File): Promise<ImportResult> {
     progress: 0,
     thumbnail: metadata.thumbnail,
     pdf: file,
+    ...saved?.book,
   };
-  await BookRepository.save(newBook);
-  return { status: 'added', title: newBook.title, id: newBook.id };
+  await BookRepository.save(newBook, saved?.bookmarks);
+  return { status: 'added', title: newBook.title, id: newBook.id, restored: Boolean(saved) };
 }
 
 export function useLibrary() {
@@ -89,7 +93,7 @@ export function useLibrary() {
 
   const importFiles = useCallback(async (files: File[]) => {
     setIsImporting(true);
-    const added: { title: string; id: string }[] = [];
+    const added: { title: string; id: string; restored: boolean }[] = [];
     const duplicates: string[] = [];
     const failed: { file: File; reason: string }[] = [];
 
@@ -124,11 +128,14 @@ export function useLibrary() {
         action: retry.length > 0 ? { label: 'Retry', onPress: () => void importFiles(retry) } : undefined,
       });
     } else if (added.length > 0) {
+      const restored = added.filter((a) => a.restored).length;
       showToast({
         type: 'success',
         title: `Added ${plural(added.length, 'book')}`,
         message: [
-          `${added.length === 1 ? "It's" : "They're"} on ${DEFAULT_SHELF}.`,
+          restored > 0
+            ? `${plural(restored, 'book')} came back with your page, bookmarks and shelf.`
+            : `${added.length === 1 ? "It's" : "They're"} on ${DEFAULT_SHELF}.`,
           duplicates.length > 0 && `${plural(duplicates.length, 'book')} ${duplicates.length === 1 ? 'was' : 'were'} already in your library.`,
         ].filter(Boolean).join(' '),
         action: { label: 'View', onPress: () => navigate(ROUTES.LIBRARY) },

@@ -30,7 +30,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 Release builds are signed with `android/cloud-novel-release.jks` and `android/keystore.properties`. Neither is in git, so back up both, with the password: without them the installed app can't be updated in place. `android/make-release-key.ps1` creates a new key.
 
-Uninstalling the app deletes the library.
+Uninstalling the app deletes the library. If only the WebView's storage is cleared, importing the same PDFs again brings back each book's page, bookmarks and shelf (`src/services/readingBackup.ts`).
 
 ## Where things are
 
