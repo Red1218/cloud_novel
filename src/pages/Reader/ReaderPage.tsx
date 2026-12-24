@@ -344,10 +344,22 @@ export function ReaderPage() {
     });
   }, [clearChromeTimer]);
 
+  const { currentPage, goToPage, peekAtPage } = reader;
+  /** The page being read when a search first jumped away; null when it hasn't. */
+  const placeRef = useRef<number | null>(null);
+
   const closeSearch = useCallback((): void => {
     setIsSearchOpen(false);
     setPanel(current => (current === 'results' ? null : current));
-  }, []);
+    const place = placeRef.current;
+    placeRef.current = null;
+    if (place === null || place === currentPage) return;
+    showToast({
+      type: 'info',
+      title: `You were on page ${place}`,
+      action: { label: 'Go back', onPress: () => goToPage(place) },
+    });
+  }, [currentPage, goToPage, showToast]);
 
   const { selectMatch } = search;
   const handleSelectSearchResult = useCallback((index: number): void => {
@@ -356,7 +368,6 @@ export function ReaderPage() {
   }, [selectMatch]);
 
   const { toggleBookmark, removeBookmark, renameBookmark } = readerBookmarks;
-  const { currentPage, goToPage } = reader;
 
   const reportBookmarkError = useCallback((err: unknown): void => {
     console.error('Bookmark update failed:', err);
@@ -408,16 +419,19 @@ export function ReaderPage() {
   }, [goToPage]);
 
   // Move to the current search match's page when the match changes (only
-  // then, so reopening search or reading on doesn't jump back).
-  const goToPageRef = useRef(goToPage);
+  // then, so reopening search or reading on doesn't jump back). Looking a
+  // word up isn't reading on, so the saved page stays until a page is turned.
+  const currentPageRef = useRef(currentPage);
   useEffect(() => {
-    goToPageRef.current = goToPage;
-  }, [goToPage]);
+    currentPageRef.current = currentPage;
+  }, [currentPage]);
 
   const { currentMatch, results: searchResults } = search;
   useEffect(() => {
-    if (currentMatch) goToPageRef.current(currentMatch.pageNumber);
-  }, [currentMatch]);
+    if (!currentMatch) return;
+    if (currentMatch.pageNumber !== currentPageRef.current) placeRef.current ??= currentPageRef.current;
+    peekAtPage(currentMatch.pageNumber);
+  }, [currentMatch, peekAtPage]);
 
   const searchHighlights = useMemo((): TextLayerHighlight[] | undefined => {
     if (!isSearchOpen || !searchResults) return undefined;
@@ -472,7 +486,10 @@ export function ReaderPage() {
         return;
       }
       // Open panels are dialogs and close themselves on Escape.
-      if (event.key === 'Escape' && !panel && isSearchOpen) closeSearch();
+      if (event.key === 'Escape' && !panel && isSearchOpen) {
+        event.preventDefault(); // tells Android's back button it was used
+        closeSearch();
+      }
     };
 
     window.addEventListener('keydown', handleKeyDown);

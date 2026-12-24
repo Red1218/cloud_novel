@@ -6,7 +6,8 @@ import { syncStatusBar } from '@/features/appearance/palette';
 
 /**
  * Android integration: keeps the status bar out of the web view, and maps the
- * hardware back button to closing an open reader panel, going back, or exiting.
+ * hardware back button to closing an open panel or search, going back, or
+ * leaving the app.
  * Does nothing in a regular browser.
  */
 export function useNativeApp(): void {
@@ -22,10 +23,13 @@ export function useNativeApp(): void {
       const dialog = document.querySelector('dialog[open]');
       if (dialog) {
         dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+      } else if (!window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))) {
+        // The page closed something of its own (the reader's search bar).
       } else if (canGoBack) {
         window.history.back();
       } else {
-        void CapacitorApp.exitApp();
+        // Not exitApp: that destroys the page before the reading backup is saved.
+        void CapacitorApp.minimizeApp();
       }
     });
 
