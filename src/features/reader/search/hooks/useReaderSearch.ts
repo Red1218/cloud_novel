@@ -32,7 +32,7 @@ export interface UseReaderSearchResult {
  * Manages text search for the Reader.
  *
  * Owns query, indexing progress, results, and the current match. All text
- * extraction and matching is delegated to `searchService` (ADR-015); this
+ * extraction and matching is delegated to `searchService`; this
  * hook knows nothing about rendering or navigation — the caller moves to
  * `currentMatch.pageNumber`.
  *

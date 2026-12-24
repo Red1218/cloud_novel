@@ -12,6 +12,12 @@ import { DEFAULT_SHELF } from '@/features/library/utils/shelves';
 
 const NOT_PDF = "It isn't a PDF file.";
 
+function failureReason(err: unknown): string {
+  if (err instanceof Error && err.message === NOT_PDF) return NOT_PDF;
+  if (err instanceof Error && err.name === 'QuotaExceededError') return 'This phone is out of space. Free some up, then retry.';
+  return 'The PDF might be damaged or unsupported.';
+}
+
 type ImportResult =
   | { status: 'added'; title: string; id: string }
   | { status: 'duplicate'; title: string };
@@ -95,10 +101,7 @@ export function useLibrary() {
         else duplicates.push(result.title);
       } catch (err) {
         console.error(`Import failed for ${file.name}:`, err);
-        failed.push({
-          file,
-          reason: err instanceof Error && err.message === NOT_PDF ? NOT_PDF : 'The PDF might be damaged or unsupported.',
-        });
+        failed.push({ file, reason: failureReason(err) });
       }
     }
 
@@ -112,7 +115,7 @@ export function useLibrary() {
       duplicates.length > 0 && `${plural(duplicates.length, 'book')} already in your library.`,
     ].filter(Boolean).join(' ');
     if (failed.length > 0) {
-      // Only a damaged-looking PDF is worth trying again; another file type never imports.
+      // Everything but another file type is worth trying again.
       const retry = failed.filter((f) => f.reason !== NOT_PDF).map((f) => f.file);
       showToast({
         type: 'error',

@@ -136,7 +136,6 @@
 
 /* ------------------------------------------------------------
    PALETTE: ElevenLabs is the app's one look (light only).
-   The reader keeps paper colours for its light themes (ADR-002).
    ------------------------------------------------------------ */
 :root {
   --paper-bg:      #f5f5f5;

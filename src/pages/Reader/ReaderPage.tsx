@@ -137,7 +137,8 @@ export function ReaderPage() {
   const openZoom = bookZoom ?? readerEnvironment.appOpenZoom;
   const startZoom = book?.openZoom ?? readerEnvironment.appOpenZoom;
   const reader = useReader(pdfDocument, containerRef, bookId, {
-    initialPage: startPage ?? book?.currentPage ?? 1,
+    // A finished book is read again from the start, not from its last page.
+    initialPage: startPage ?? (book && book.progress < 100 ? book.currentPage : undefined) ?? 1,
     // + and − are for the visit; the next visit opens at openZoom again.
     initialScaleMode: startZoom ? 'custom' : 'fit-page',
     initialZoom: startZoom,

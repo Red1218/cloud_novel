@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import type { Shelf } from '@/features/library/utils/shelves';
+import { DEFAULT_SHELF, type Shelf } from '@/features/library/utils/shelves';
 import type { Book } from '@/types/book';
 import { BookCover } from '@/components/library/BookCover/BookCover';
 import '@/components/library/BookCollectionsSheet/BookCollectionsSheet.css';
+import '@/components/library/BookSheet/BookSheet.css';
 import './ShelfSheet.css';
 
 export interface ShelfSheetProps {
@@ -23,6 +24,7 @@ export function ShelfSheet({ shelf, onSave, onDelete, onClose }: ShelfSheetProps
   const [name, setName] = useState(shelf.name);
   const [books, setBooks] = useState(shelf.books);
   const [moved, setMoved] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [dragging, setDragging] = useState<string>();
   const drag = useRef({ y: 0, row: 0 });
 
@@ -62,6 +64,11 @@ export function ShelfSheet({ shelf, onSave, onDelete, onClose }: ShelfSheetProps
       ref={dialogRef}
       className="collections-sheet"
       aria-labelledby="shelf-sheet-title"
+      // Android's back button sends `cancel` (useNativeApp), which closes nothing by itself.
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       onClose={onClose}
       onClick={(e) => {
         if (e.target === dialogRef.current) dialogRef.current?.close();
@@ -135,11 +142,21 @@ export function ShelfSheet({ shelf, onSave, onDelete, onClose }: ShelfSheetProps
           </ol>
         )}
 
-        {shelf.custom && (
-          <button type="button" className="shelf-sheet__delete" onClick={onDelete}>
+        {shelf.custom && (confirmDelete ? (
+          <div className="book-sheet__remove-confirm" role="group" aria-labelledby="delete-shelf-title">
+            <p id="delete-shelf-title" className="book-sheet__remove-title">Delete “{shelf.name}”?</p>
+            <p className="book-sheet__remove-text">Its books go back to {DEFAULT_SHELF} and lose this order. You can't undo this.</p>
+            <div className="book-sheet__actions">
+              <button type="button" className="pill book-sheet__remove-yes" onClick={onDelete}>Delete</button>
+              {/* Focus starts on Cancel so a double tap can't delete */}
+              <button type="button" className="pill pill--outline" autoFocus onClick={() => setConfirmDelete(false)}>Cancel</button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="shelf-sheet__delete" onClick={() => setConfirmDelete(true)}>
             Delete shelf
           </button>
-        )}
+        ))}
       </div>
     </dialog>
   );

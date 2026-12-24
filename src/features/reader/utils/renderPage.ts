@@ -6,13 +6,19 @@ export interface PageRender {
   cancel: () => void;
 }
 
+/** About 32 MB a canvas; three are kept, so an uncapped 500% zoom would need ~500 MB. */
+const MAX_CANVAS_PIXELS = 8_000_000;
+
 /**
  * Draws `page` at `viewport` onto `canvas`, sized for the screen's pixel
  * density. It renders off-screen first and copies the result in one step,
  * so the visible canvas never shows a blank frame while PDF.js works.
  */
 export function renderPage(page: PDFPageProxy, viewport: PageViewport, canvas: HTMLCanvasElement): PageRender {
-  const outputScale = window.devicePixelRatio || 1;
+  const outputScale = Math.min(
+    window.devicePixelRatio || 1,
+    Math.sqrt(MAX_CANVAS_PIXELS / (viewport.width * viewport.height)),
+  );
   const buffer = document.createElement('canvas');
   buffer.width = Math.floor(viewport.width * outputScale);
   buffer.height = Math.floor(viewport.height * outputScale);

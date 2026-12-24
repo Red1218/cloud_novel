@@ -187,7 +187,7 @@ export function LibraryPage() {
       {!isLoading && books.length === 0 && (
         <div className="paper-note">
           <p className="paper-note__title">Nothing on the shelf yet</p>
-          <p>Tap + to import a PDF. It stays on this device, and your page, zoom and bookmarks are remembered for every book.</p>
+          <p>Tap Import to add a PDF. It stays on this device, and your page, zoom and bookmarks are remembered for every book.</p>
         </div>
       )}
 

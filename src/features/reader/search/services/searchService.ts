@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { SearchMatch, SearchResults, TextItemRange } from '../types';
 
-/** Maximum matches returned per query (ADR-015). */
+/** Maximum matches returned per query. */
 const MAX_SEARCH_RESULTS = 1000;
 
 /** Characters of original text shown on each side of a match in snippets. */
@@ -178,7 +178,7 @@ export interface ExtractOptions {
   onProgress?: (done: number, total: number) => void;
 }
 
-/** Extracted pages per open document. Held in memory only (ADR-015). */
+/** Extracted pages per open document. Held in memory only. */
 const pageTextCache = new WeakMap<PDFDocumentProxy, PageText[]>();
 
 /**

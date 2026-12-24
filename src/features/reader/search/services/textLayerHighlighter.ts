@@ -12,7 +12,7 @@ interface ItemHighlight {
  * Highlights matches inside a PDF.js text layer by wrapping the matched
  * characters of each text span in `<span class="highlight">`, using the
  * PDF.js text-layer styles. Only the transparent overlay changes; the
- * rendered page is untouched (ADR-002).
+ * rendered page is untouched.
  *
  * Framework-agnostic: works on the TextLayer's `textDivs` and
  * `textContentItemsStr`, whose indexes match the search ranges.

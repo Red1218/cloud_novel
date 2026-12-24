@@ -1,32 +1,43 @@
-# React + TypeScript + Vite
+# Cloud Novel
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+An offline PDF novel reader for Android. Import PDFs, arrange them on shelves, and it remembers your page, zoom and bookmarks. Everything stays on the phone: there is no account and no server.
 
-Currently, two official plugins are available:
+React, TypeScript and Vite, wrapped with Capacitor. PDF.js draws the pages and IndexedDB stores the books.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Check
+
+```bash
+npm run build        # type check and build
+npm run lint
+node <file>          # each src/**/*.check.ts is a small self-check
+```
+
+## Put it on a phone
+
+```bash
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+Release builds are signed with `android/cloud-novel-release.jks` and `android/keystore.properties`. Neither is in git, so back up both, with the password: without them the installed app can't be updated in place. `android/make-release-key.ps1` creates a new key.
+
+Uninstalling the app deletes the library.
+
+## Where things are
+
+- `src/pages`: Home, Library, Collection, Reader, Settings, Profile
+- `src/features/reader`: opening, drawing and turning pages, search, bookmarks, reading settings
+- `src/features/library`: shelves, collections and sorting
+- `src/repositories/BookRepository.ts`, `src/services/db.ts`: stored books
+- `src/styles/elevenlabs.css`: the app's look, loaded after every component's own styles
+
+Google Drive sign-in on the Profile page doesn't work yet; `src/features/sync` holds a stand-in.

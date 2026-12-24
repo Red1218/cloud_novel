@@ -3,6 +3,7 @@
 // them (seen in Chromium 141).
 // Import pdf.js from this path everywhere so only one copy is bundled.
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 // Explicitly import the worker URL to satisfy Vite's bundler and PDF.js requirements.
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.mjs?url';
 
@@ -20,10 +21,15 @@ export interface PdfMetadata {
  * Extracts metadata and a first-page thumbnail from a PDF ArrayBuffer.
  */
 export async function extractPdfData(buffer: ArrayBuffer, fileName: string): Promise<PdfMetadata> {
-  // Load the PDF document
   const loadingTask = pdfjsLib.getDocument({ data: buffer });
-  const pdf = await loadingTask.promise;
-  
+  try {
+    return await readPdfData(await loadingTask.promise, fileName);
+  } finally {
+    await loadingTask.destroy(); // each document holds a worker and the whole file in memory
+  }
+}
+
+async function readPdfData(pdf: PDFDocumentProxy, fileName: string): Promise<PdfMetadata> {
   const pageCount = pdf.numPages;
   
   // Extract Metadata

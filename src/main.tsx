@@ -10,6 +10,8 @@ import { forgetOldBookSettings } from './features/reader/hooks/useReaderEnvironm
 
 syncStatusBar();
 forgetOldBookSettings();
+// This phone holds the only copy of the library: ask that it never be cleared to free space.
+navigator.storage?.persist().catch(() => {});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
